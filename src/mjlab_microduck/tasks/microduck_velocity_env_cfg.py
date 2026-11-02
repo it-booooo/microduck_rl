@@ -41,6 +41,23 @@ ENABLE_IMU_ORIENTATION_RANDOMIZATION = True  # Simulates mounting errors
 ENABLE_ENCODER_BIAS = True  # Per-env joint encoder calibration offset (actor obs sees joint_pos + bias)
 ENABLE_BASE_ORIENTATION_RANDOMIZATION = False  # Randomize initial tilt to force reactive behavior
 
+# Fine velocity-tracking terms (2026-11), ADDED next to the stock
+# track_linear_velocity / track_angular_velocity (which keep their loose stds
+# unchanged) — same pattern as velstand's track_yaw_fine. The stock stds leave
+# a slow-command dead zone: at std=sqrt(0.1), standing still at a 0.15 m/s
+# command still reads ~80% reward, and track_angular_velocity's std=sqrt(0.5)
+# has ~no gradient for small turn-in-place errors. See the head_pose_bias
+# comment below for why these are ADDITIONAL terms, not tightened stock stds:
+# replacing a loose std on an unescapable error (head droop while walking)
+# made the policy stop moving entirely (run 5yay13u4). Standing still at a
+# small commanded vx/wz IS escapable (the policy can just walk slower), so a
+# tight fine term here is expected to price it without that failure mode.
+ENABLE_FINE_TRACKING = True
+TRACK_YAW_FINE_STD = 0.35       # matches velstand's proven track_yaw_fine
+TRACK_YAW_FINE_WEIGHT = 2.0
+TRACK_LIN_VEL_FINE_STD = 0.1
+TRACK_LIN_VEL_FINE_WEIGHT = 1.0
+
 # Head/body pose command tracking (replaces the old neck-offset disturbance scheme).
 # Head pose: 4D deltas-from-HOME on neck/head joints; vel env tracks these as a
 # primary objective. Body pose: 6D delta in [x, y, z, roll, pitch, yaw]; vel env
@@ -343,6 +360,20 @@ def make_microduck_velocity_env_cfg(
     cfg.rewards["track_linear_velocity"].params["std"] = math.sqrt(0.1)
     cfg.rewards["track_angular_velocity"].weight = 2.0
     cfg.rewards["track_angular_velocity"].params["std"] = math.sqrt(0.5)
+
+    # Added next to (not replacing) the stock terms above — see ENABLE_FINE_TRACKING
+    # at the top of this file for why.
+    if ENABLE_FINE_TRACKING:
+        cfg.rewards["track_yaw_fine"] = RewardTermCfg(
+            func=microduck_mdp.track_yaw_rate_fine,
+            weight=TRACK_YAW_FINE_WEIGHT,
+            params={"std": TRACK_YAW_FINE_STD, "command_name": cfg.rewards["track_angular_velocity"].params["command_name"]},
+        )
+        cfg.rewards["track_lin_vel_fine"] = RewardTermCfg(
+            func=microduck_mdp.track_lin_vel_fine,
+            weight=TRACK_LIN_VEL_FINE_WEIGHT,
+            params={"std": TRACK_LIN_VEL_FINE_STD, "command_name": cfg.rewards["track_linear_velocity"].params["command_name"]},
+        )
 
     # Action smoothness: stage-0 value; the action_rate_weight curriculum below
     # ramps it -0.1 → -1.0 by iter 1500.

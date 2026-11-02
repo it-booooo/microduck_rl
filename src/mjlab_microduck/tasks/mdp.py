@@ -5474,6 +5474,24 @@ def track_yaw_rate_fine(
     return torch.exp(-torch.square(cmd[:, 2] - asset.data.root_link_ang_vel_b[:, 2]) / std**2)
 
 
+def track_lin_vel_fine(
+    env: ManagerBasedRlEnv,
+    std: float,
+    command_name: str,
+    asset_cfg: SceneEntityCfg = _DEFAULT_ASSET_CFG,
+) -> torch.Tensor:
+    """XY-linear-velocity-only Gaussian, exp(-|v_cmd_xy - v_xy|²/std²), ADDED next to the
+    stock track_linear_velocity (which stays as is). Same shape as track_yaw_rate_fine
+    above, for the matching slow-command dead zone: the stock term's std sqrt(0.1) still
+    pays ~80% reward for standing still at a 0.15 m/s command, so there's ~no gradient
+    pulling the policy off "stand" and onto "step slowly". A tight std=0.1 fine term
+    prices that small error without touching the stock term's far-error gradient."""
+    asset: Entity = env.scene[asset_cfg.name]
+    cmd = env.command_manager.get_command(command_name)
+    actual_xy = asset.data.root_link_lin_vel_b[:, :2]
+    return torch.exp(-torch.sum(torch.square(cmd[:, :2] - actual_xy), dim=1) / std**2)
+
+
 def upright_body_cmd_relative(
     env: ManagerBasedRlEnv,
     std: float,
