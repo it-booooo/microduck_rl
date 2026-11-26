@@ -160,18 +160,24 @@ FULL_COLLISION = CollisionCfg(
 #   - vin_drop_gain_range: load-dependent voltage sag V_drop = gain * sum(|tau|)
 #   - vin_min: hard floor on the effective voltage after sag
 # kp_fw kept at 200 (microduck's preserved firmware stiffness; microban uses 125).
+# NTHU XL330 identification (motor group report 2026-11-23, single servo, 5 V).
+# Friction/motor params come from our own JSON instead of Pollen's bundled
+# xl330/m6; supply is a 2S battery regulated to 5 V (Pollen runs 2S directly).
+NTHU_BAM_JSON: Path = Path(os.path.dirname(__file__)) / "params" / "xl330_m6_nthu_20261123.json"
+assert NTHU_BAM_JSON.exists(), f"BAM params not found: {NTHU_BAM_JSON}"
 _BAM_ACTUATOR_KWARGS = dict(
-    motor_name="xl330",
-    model="m6",
+    json_path=str(NTHU_BAM_JSON),
     target_names_expr=(r"^(?!passive_).*",),
-    kp_fw=200.0,  # microduck's preserved firmware stiffness (microban uses 125)
-    # vin_range=(6.9, 7.9),
-    vin_range=(6.5, 8.2),
-    vin_drop_gain_range=(0.0, 0.2),
-    vin_min=6.0,
-    # max_current=1.75,
-    delay_min_lag=3,
-    delay_max_lag=6,
+    kp_fw=200.0,  # same firmware P gain as Pollen's Microduck
+    vin_range=(4.85, 5.05),  # 5 V regulator +-1-2 % (bench Vbus 4.91-4.94 V)
+    # Report gives 0.1-0.5 V per ampere of total current. BAM's gain is per N*m of
+    # summed |motor torque|; I <= |tau| / kt, so 0.5 V/A / 0.379 = 1.32 V/Nm (upper
+    # bound). Lower end widened to 0: the duck's regulator drop is not measured yet.
+    vin_drop_gain_range=(0.0, 1.3),
+    vin_min=3.5,  # XL330 Min Voltage Limit register = 35 (0.1 V units)
+    # Delay in 5 ms physics steps: report 5-17 ms; single-servo T4 check needs ~5-7 ms.
+    delay_min_lag=1,
+    delay_max_lag=4,
 )
 actuators = FrictionDRBamActuatorCfg(**_BAM_ACTUATOR_KWARGS)
 

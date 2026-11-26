@@ -16,6 +16,7 @@ import time
 import tty
 import numpy as np
 import mujoco
+from pathlib import Path
 import mujoco.viewer
 import onnxruntime as ort
 
@@ -31,12 +32,13 @@ MICRODUCK_BALL_XML = "src/mjlab_microduck/robot/microduck/scene_ball.xml"
 # trained against in warp). Not imported from there: that module drags in
 # mjlab/torch/warp (~16 s import) for a CPU rehearsal script. Locked by
 # tests/test_infer_policy_bam.py.
-BAM_MOTOR_NAME = "xl330"
 BAM_MODEL = "m6"
+BAM_JSON_PATH = str(Path(__file__).resolve().parents[1] / "src" / "mjlab_microduck" / "robot"
+                    / "params" / "xl330_m6_nthu_20261123.json")  # NTHU XL330 params
 BAM_KP_FW = 200.0                 # microduck's preserved firmware stiffness
-BAM_VIN_RANGE = (6.5, 8.2)        # per-env battery voltage DR in training
-BAM_VIN_DROP_GAIN_RANGE = (0.0, 0.2)  # load-dependent sag V_drop = gain * sum|tau|
-BAM_VIN_MIN = 6.0                 # floor on effective voltage after sag
+BAM_VIN_RANGE = (4.85, 5.05)      # per-env supply voltage DR in training (5 V regulator)
+BAM_VIN_DROP_GAIN_RANGE = (0.0, 1.3)  # load-dependent sag V_drop = gain * sum|tau|
+BAM_VIN_MIN = 3.5                 # floor on effective voltage after sag (XL330 Min Voltage Limit)
 BAM_MAX_CURRENT = None            # training runs WITHOUT the firmware current limiter
 # Stiff joint-friction constraint, copied from bam.mjlab.BamActuator
 # (stiff_frictionloss=True in training): warp has no noslip solver, so BAM
@@ -49,7 +51,7 @@ BAM_STIFF_SOLIMP_FRICTION = (0.99, 0.9999, 0.001, 0.5, 2.0)
 def load_bam_model(kp_fw: float, vin: float, max_current):
     """Build the BAM M6 model + XL330 voltage-controlled actuator."""
     from bam.model import load_model
-    bam_model = load_model(motor_name=BAM_MOTOR_NAME, model=BAM_MODEL)
+    bam_model = load_model(BAM_JSON_PATH)
     bam_model.actuator.kp = kp_fw
     bam_model.actuator.vin = vin
     bam_model.actuator.max_current = max_current if (max_current and max_current > 0) else None
@@ -1200,10 +1202,10 @@ def main():
     parser.add_argument("--no-bam", action="store_true",
                         help="Use the XML MuJoCo position actuators instead of the BAM M6 "
                              "voltage/friction model the policies are trained against.")
-    parser.add_argument("--vin", type=float, default=7.4,
+    parser.add_argument("--vin", type=float, default=4.93,
                         help="BAM battery voltage [V]. Training samples per-env in "
-                             f"{BAM_VIN_RANGE}; 7.4 = nominal 2S LiPo.")
-    parser.add_argument("--vin-drop-gain", type=float, default=0.1,
+                             f"{BAM_VIN_RANGE}; 4.93 = bench Vbus at a 5 V supply.")
+    parser.add_argument("--vin-drop-gain", type=float, default=0.5,
                         help="BAM load-dependent voltage sag gain [V/Nm], V = vin - gain*sum|tau|. "
                              f"Training samples per-env in {BAM_VIN_DROP_GAIN_RANGE}. 0 disables.")
     parser.add_argument("--kp-fw", type=float, default=BAM_KP_FW,

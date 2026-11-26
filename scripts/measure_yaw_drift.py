@@ -40,10 +40,10 @@ TIMESTEP = 0.005
 DECIMATION = 4
 CONTROL_DT = DECIMATION * TIMESTEP  # 0.02 s -> 50 Hz, matches infer_policy.py
 
-# BAM defaults, mirroring infer_policy.py's argparse defaults (--vin 7.4,
-# --vin-drop-gain 0.1, --kp-fw BAM_KP_FW, no current limit).
-BAM_VIN = 7.4
-BAM_VIN_DROP_GAIN = 0.1
+# BAM defaults, mirroring infer_policy.py's argparse defaults (--vin 4.93,
+# --vin-drop-gain 0.5, --kp-fw BAM_KP_FW, no current limit).
+BAM_VIN = 4.93
+BAM_VIN_DROP_GAIN = 0.5
 BAM_KP_FW = ip.BAM_KP_FW
 BAM_CURRENT_LIMIT = None
 
