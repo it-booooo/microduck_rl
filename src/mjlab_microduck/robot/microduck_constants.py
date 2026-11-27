@@ -169,12 +169,12 @@ _BAM_ACTUATOR_KWARGS = dict(
     json_path=str(NTHU_BAM_JSON),
     target_names_expr=(r"^(?!passive_).*",),
     kp_fw=200.0,  # same firmware P gain as Pollen's Microduck
-    vin_range=(4.85, 5.05),  # 5 V regulator +-1-2 % (bench Vbus 4.91-4.94 V)
+    vin_range=(6.5, 8.2),  # same as Pollen (2S LiPo direct); simulation-only test, XL330 spec max is 6.0 V
     # Report gives 0.1-0.5 V per ampere of total current. BAM's gain is per N*m of
     # summed |motor torque|; I <= |tau| / kt, so 0.5 V/A / 0.379 = 1.32 V/Nm (upper
     # bound). Lower end widened to 0: the duck's regulator drop is not measured yet.
-    vin_drop_gain_range=(0.0, 1.3),
-    vin_min=3.5,  # XL330 Min Voltage Limit register = 35 (0.1 V units)
+    vin_drop_gain_range=(0.0, 0.2),  # same as Pollen
+    vin_min=6.0,  # same as Pollen
     # Delay in 5 ms physics steps: report 5-17 ms; single-servo T4 check needs ~5-7 ms.
     delay_min_lag=1,
     delay_max_lag=4,

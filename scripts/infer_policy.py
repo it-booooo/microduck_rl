@@ -36,9 +36,9 @@ BAM_MODEL = "m6"
 BAM_JSON_PATH = str(Path(__file__).resolve().parents[1] / "src" / "mjlab_microduck" / "robot"
                     / "params" / "xl330_m6_nthu_20261123.json")  # NTHU XL330 params
 BAM_KP_FW = 200.0                 # microduck's preserved firmware stiffness
-BAM_VIN_RANGE = (4.85, 5.05)      # per-env supply voltage DR in training (5 V regulator)
-BAM_VIN_DROP_GAIN_RANGE = (0.0, 1.3)  # load-dependent sag V_drop = gain * sum|tau|
-BAM_VIN_MIN = 3.5                 # floor on effective voltage after sag (XL330 Min Voltage Limit)
+BAM_VIN_RANGE = (6.5, 8.2)        # per-env supply voltage DR in training (same as Pollen)
+BAM_VIN_DROP_GAIN_RANGE = (0.0, 0.2)  # load-dependent sag V_drop = gain * sum|tau|
+BAM_VIN_MIN = 6.0                 # floor on effective voltage after sag
 BAM_MAX_CURRENT = None            # training runs WITHOUT the firmware current limiter
 # Stiff joint-friction constraint, copied from bam.mjlab.BamActuator
 # (stiff_frictionloss=True in training): warp has no noslip solver, so BAM
@@ -1202,10 +1202,10 @@ def main():
     parser.add_argument("--no-bam", action="store_true",
                         help="Use the XML MuJoCo position actuators instead of the BAM M6 "
                              "voltage/friction model the policies are trained against.")
-    parser.add_argument("--vin", type=float, default=4.93,
+    parser.add_argument("--vin", type=float, default=7.4,
                         help="BAM battery voltage [V]. Training samples per-env in "
-                             f"{BAM_VIN_RANGE}; 4.93 = bench Vbus at a 5 V supply.")
-    parser.add_argument("--vin-drop-gain", type=float, default=0.5,
+                             f"{BAM_VIN_RANGE}; 7.4 = nominal 2S LiPo.")
+    parser.add_argument("--vin-drop-gain", type=float, default=0.1,
                         help="BAM load-dependent voltage sag gain [V/Nm], V = vin - gain*sum|tau|. "
                              f"Training samples per-env in {BAM_VIN_DROP_GAIN_RANGE}. 0 disables.")
     parser.add_argument("--kp-fw", type=float, default=BAM_KP_FW,
